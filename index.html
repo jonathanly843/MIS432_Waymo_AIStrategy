@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Waymo Strategy Analysis | Jonathan Ly</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap');
+
+  :root {
+    --green: #00BFA5;
+    --green-light: #00D4B8;
+    --green-dim: rgba(0,191,165,0.10);
+    --charcoal: #263238;
+    --charcoal-soft: #37474F;
+    --off-white: #FAFAFA;
+    --gray-bg: #F5F5F5;
+    --gray-border: #E0E0E0;
+    --white: #FFFFFF;
+    --serif: 'DM Serif Display', Georgia, serif;
+    --sans: 'DM Sans', Helvetica, sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--white);
+    color: var(--charcoal);
+    font-size: 16px;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── HEADER ── */
+  .site-header {
+    background: var(--charcoal);
+    color: var(--white);
+    padding: 72px 0 64px;
+    position: relative;
+    overflow: hidden;
+  }
+  .site-header::before {
+    content: '';
+    position: absolute;
+    top: -80px; right: -80px;
+    width: 400px; height: 400px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,191,165,0.15) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .site-header::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--green) 0%, transparent 100%);
+  }
+
+  .container {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 0 32px;
+  }
+
+  .header-eyebrow {
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--green);
+    margin-bottom: 20px;
+  }
+
+  .header-name {
+    font-family: var(--serif);
+    font-size: clamp(2rem, 5vw, 3.25rem);
+    font-weight: 400;
+    line-height: 1.15;
+    color: var(--white);
+    margin-bottom: 12px;
+  }
+
+  .header-subtitle {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: clamp(1rem, 2.5vw, 1.3rem);
+    color: rgba(255,255,255,0.65);
+    margin-bottom: 32px;
+    font-weight: 400;
+  }
+
+  .header-intro {
+    font-size: 0.975rem;
+    color: rgba(255,255,255,0.75);
+    max-width: 600px;
+    line-height: 1.75;
+    font-weight: 300;
+  }
+
+  /* ── SITUATION ── */
+  .situation {
+    background: var(--green-dim);
+    border-left: 3px solid var(--green);
+    padding: 40px 48px;
+    margin: 56px 0;
+    border-radius: 0 6px 6px 0;
+  }
+  .situation-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--green);
+    margin-bottom: 14px;
+  }
+  .situation p {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 1.2rem;
+    line-height: 1.65;
+    color: var(--charcoal);
+  }
+
+  /* ── SECTION WRAPPER ── */
+  .main-content { padding: 16px 0 80px; }
+
+  /* ── STEP SECTIONS ── */
+  .step {
+    margin-bottom: 64px;
+    padding-bottom: 64px;
+    border-bottom: 1px solid var(--gray-border);
+  }
+  .step:last-of-type { border-bottom: none; }
+
+  .step-number {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--green);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .step-number::after {
+    content: '';
+    flex: 1;
+    max-width: 40px;
+    height: 1px;
+    background: var(--green);
+    opacity: 0.4;
+  }
+
+  .step-title {
+    font-family: var(--serif);
+    font-size: clamp(1.4rem, 3vw, 1.9rem);
+    font-weight: 400;
+    color: var(--charcoal);
+    margin-bottom: 24px;
+    line-height: 1.2;
+  }
+
+  .step-body p {
+    font-size: 0.975rem;
+    color: var(--charcoal-soft);
+    margin-bottom: 16px;
+    font-weight: 300;
+  }
+
+  /* ── ARTIFACT CALLOUT ── */
+  .artifact {
+    margin: 32px 0 16px;
+    background: var(--gray-bg);
+    border: 1px solid var(--gray-border);
+    border-top: 3px solid var(--green);
+    border-radius: 0 0 6px 6px;
+    overflow: hidden;
+  }
+
+  .artifact-label {
+    background: var(--green);
+    color: var(--white);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    padding: 8px 20px;
+  }
+
+  .artifact-body {
+    padding: 28px 28px 24px;
+    font-size: 0.9rem;
+    line-height: 1.75;
+    color: var(--charcoal);
+    white-space: pre-wrap;
+    font-family: var(--sans);
+    font-weight: 400;
+  }
+
+  .artifact-body strong {
+    font-weight: 600;
+    color: var(--charcoal);
+  }
+
+  .artifact-credit {
+    font-size: 0.78rem;
+    color: #90A4AE;
+    font-style: italic;
+    padding: 0 28px 20px;
+  }
+
+  /* ── BULLET LIST ── */
+  .key-concepts {
+    margin: 20px 0 0;
+    padding-left: 0;
+    list-style: none;
+  }
+  .key-concepts li {
+    font-size: 0.95rem;
+    color: var(--charcoal-soft);
+    padding: 10px 0 10px 24px;
+    border-bottom: 1px solid var(--gray-border);
+    position: relative;
+    font-weight: 300;
+  }
+  .key-concepts li:last-child { border-bottom: none; }
+  .key-concepts li::before {
+    content: '→';
+    position: absolute;
+    left: 0;
+    color: var(--green);
+    font-weight: 600;
+  }
+
+  /* ── WHAT I LEARNED ── */
+  .learned {
+    background: var(--charcoal);
+    color: var(--white);
+    padding: 56px 0;
+    margin-top: 16px;
+  }
+  .learned .section-eyebrow {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--green);
+    margin-bottom: 16px;
+  }
+  .learned h2 {
+    font-family: var(--serif);
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    font-weight: 400;
+    color: var(--white);
+    margin-bottom: 32px;
+  }
+  .learned-list {
+    list-style: none;
+    padding: 0;
+  }
+  .learned-list li {
+    padding: 16px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  .learned-list li:last-child { border-bottom: none; }
+  .learned-list .bullet {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    margin-top: 10px;
+    flex-shrink: 0;
+  }
+  .learned-list .concept {
+    font-weight: 600;
+    color: var(--white);
+    font-size: 0.95rem;
+  }
+  .learned-list .explain {
+    font-size: 0.875rem;
+    color: rgba(255,255,255,0.6);
+    font-weight: 300;
+    margin-top: 2px;
+  }
+
+  /* ── CONTACT ── */
+  .contact {
+    padding: 48px 0;
+    border-top: 1px solid var(--gray-border);
+  }
+  .contact-inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .contact-name {
+    font-family: var(--serif);
+    font-size: 1.2rem;
+    color: var(--charcoal);
+  }
+  .contact-link {
+    display: inline-block;
+    color: var(--green);
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 500;
+    border-bottom: 1px solid rgba(0,191,165,0.3);
+    padding-bottom: 1px;
+    transition: border-color 0.2s;
+  }
+  .contact-link:hover { border-color: var(--green); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 600px) {
+    .container { padding: 0 20px; }
+    .situation { padding: 28px 24px; }
+    .artifact-body { padding: 20px 20px 16px; }
+    .artifact-credit { padding: 0 20px 16px; }
+    .contact-inner { flex-direction: column; align-items: flex-start; }
+    .site-header { padding: 48px 0 44px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="site-header">
+  <div class="container">
+    <div class="header-eyebrow">Strategy Case Study · Applied AI Decision-Making</div>
+    <h1 class="header-name">Jonathan Ly</h1>
+    <p class="header-subtitle">Waymo Strategy Analysis</p>
+    <p class="header-intro">Over six structured steps, I worked through a simulated strategy-analyst assignment at Waymo — starting from how neural networks learn and ending with a city-launch recommendation to the VP of Strategy. Each step forced a real decision with real tradeoffs.</p>
+  </div>
+</header>
+
+<!-- MAIN -->
+<main>
+<div class="container">
+
+  <!-- SITUATION -->
+  <div class="situation">
+    <div class="situation-label">The Situation</div>
+    <p>Two weeks ago in Austin, Texas, a Waymo car hesitated for 14 seconds at an unprotected left turn. No safety issue — but the rider gave it a 2-star review and tweeted. Engineering said it was both a perception problem and a planner problem. The VP of Strategy asked me to figure out what that meant, and to recommend which city Waymo should launch in next.</p>
+  </div>
+
+  <!-- STEPS -->
+  <div class="main-content">
+
+    <!-- STEP 1 -->
+    <section class="step">
+      <div class="step-number">Step 01</div>
+      <h2 class="step-title">Deep Learning Basics</h2>
+      <div class="step-body">
+        <p>I started by training a small neural network by hand — labeling images as "cat" or "not cat" and watching the network's feature weights shift with each labeled example. The exercise made abstract gradient descent concrete: every label nudges the model slightly closer to the right answer, and thousands of nudges compound into capability.</p>
+        <p>I then studied a four-stage visualization of a convolutional neural network processing a pedestrian image — from raw pixels, to edges, to body parts, to the final classification — and examined a "long tail" frequency chart showing that while a handful of common scenarios dominate real-world mileage, thousands of rare ones (costumed kids, wheelchair users, murals painted on the sides of trucks) represent the scenarios most likely to cause AI failure. Three concepts anchored everything that followed:</p>
+        <ul class="key-concepts">
+          <li><strong>Neural networks learn from labeled examples.</strong> There is no shortcut to ground truth — someone or something has to label the data before the model can learn from it.</li>
+          <li><strong>CNNs build understanding layer by layer.</strong> Early layers detect edges; deeper layers detect meaning. This hierarchy is why a model trained on cats can, with transfer learning, be pointed at pedestrians.</li>
+          <li><strong>The long-tail problem defines the real challenge.</strong> A model is only as good as the edge cases in its training data. Common scenarios are solved; rare ones are where AVs fail — and where people get hurt.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- STEP 2 -->
+    <section class="step">
+      <div class="step-number">Step 02</div>
+      <h2 class="step-title">Deep Learning at Waymo</h2>
+      <div class="step-body">
+        <p>I played the role of a Waymo ML analyst evaluating three training-dataset vendors: Dataset A ("Easy Miles" — mostly sunny Phoenix daylight frames, $100M), Dataset B ("Balanced" — varied conditions, $180M), and Dataset C ("Edge-Case Heavy" — weighted toward rare scenarios, $300M). I trained a simulated perception network on each and observed how accuracy diverged on routine versus edge-case test scenes.</p>
+        <p>The CSO's framing was clear: which choice keeps Waymo out of court. Dataset C was the only defensible answer. The scenarios it covers — the ones that cause serious injury if encountered unprepared — are exactly what a $120M cost savings cannot justify skipping. I defended that choice in a CFO-facing email.</p>
+        <div class="artifact">
+          <div class="artifact-label">Artifact — CFO Email</div>
+          <div class="artifact-body">Subject: Training Data Decision — Recommending Dataset C ($300M)
+
+Hi [CFO],
+
+After evaluating all three options, Dataset C (Edge-Case Heavy, $300M) is the right investment for where Waymo needs to be.
+
+Three reasons:
+
+1. Liability exposure. Edge cases — low-light pedestrian crossings, erratic merges, adverse weather — are where fatal incidents happen. Discovering these gaps in the real world means incidents, litigation, and potential regulatory action that would dwarf the $120M price delta.
+
+2. Safety reputation is a moat. Waymo's competitive advantage is public trust. One high-profile failure attributable to undertrained edge scenarios would set that back years.
+
+3. Regulatory positioning. Regulators are increasingly scrutinizing AV training data. A documented edge-case-heavy dataset is a credible defense; a sunshine-and-clear-roads dataset is not.
+
+The tradeoff I'm accepting: $120M in additional upfront spend versus Dataset B. I believe this is the lower-risk choice when weighed against tail-risk legal and reputational costs.
+
+Happy to walk through the analysis.
+
+Jonathan Ly</div>
+          <div class="artifact-credit">Drafted with Claude and edited for voice and accuracy.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 3 -->
+    <section class="step">
+      <div class="step-number">Step 03</div>
+      <h2 class="step-title">World Models</h2>
+      <div class="step-body">
+        <p>I explored how Waymo uses a world model — an AI trained on reality that can generate driving scenarios that have never been recorded — to solve the long-tail problem. I built rare scenarios by composing weather, time of day, actors, and wildcards, and watched how the model assembled them from learned knowledge rather than footage. One scenario I constructed: dense fog, at dawn, with a cyclist going the wrong direction. Encountering it once in the real world would require roughly 80 million miles of driving — approximately 340 years at current fleet scale.</p>
+        <p>The strategic implication is asymmetric: Tesla collects data passively from millions of vehicles, which works well for common scenarios. But rare, fatality-causing scenarios don't yield to more miles — they require deliberate construction. I drafted an internal brief arguing that world model investment is a strategic moat, not just an R&D line item.</p>
+        <div class="artifact">
+          <div class="artifact-label">Artifact — World Model Investment Brief</div>
+          <div class="artifact-body">TO: [VP of Strategy]
+FROM: Jonathan Ly
+RE: World Model Simulation — Strategic Moat, Not R&D Overhead
+
+Fleet driving scales miles. It does not scale rare events. That distinction is where our world model creates durable competitive advantage — and where our commitment to saving lives is either vindicated or exposed.
+
+Consider one scenario I built last week: dense fog, at dawn, cyclist going the wrong direction. This is plausible enough to happen — and dangerous enough to demand a trained response. Encountering it once in the real world would require roughly 80 million miles of driving, or 340 years at current fleet scale. A single encounter produces insufficient training signal. Our world model generates it on demand, as many times as needed, in seconds. Every iteration is a potential injury that never happens on a real road.
+
+Tesla's volume advantage is real. At their fleet scale, common-condition edge cases get covered faster than ours. But long-tail scenarios — the ones that cause fatalities — don't yield to more miles. They require deliberate construction. An unprepared system encountering these situations in the real world doesn't just fail technically; it erodes the public trust that our entire mission depends on.
+
+If we deprioritize simulation investment, we cede the one capability that makes rare-scenario coverage tractable. Tesla can close a miles gap over time. They cannot easily replicate a world model built on compositional scene understanding. That asymmetry is the moat — and the clearest expression of what it means to put safety first.</div>
+          <div class="artifact-credit">Drafted with Claude and edited for voice and accuracy.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 4 -->
+    <section class="step">
+      <div class="step-number">Step 04</div>
+      <h2 class="step-title">Planning with Reinforcement Learning</h2>
+      <div class="step-body">
+        <p>I designed a reward function to teach Waymo's planner how to handle the Austin-style unprotected left turn. The simulator gave me four sliders — one reward (completing a turn, +10) and three penalties across a 20-point budget: collision (10), close call (5), and wait time per second (5). The budget forced genuine tradeoffs: more penalty on close calls would make the car feel safer but risk recreating the Austin hesitation problem. Giving wait time too little weight would produce an aggressive planner that passengers might not trust.</p>
+        <p>After 1,000 simulated training attempts and a 300-attempt held-out test set, I evaluated the result against three defensibility bars. The policy hit all three. I then defended the reward design — including the tradeoff I explicitly accepted — to a simulated safety board.</p>
+        <div class="artifact">
+          <div class="artifact-label">Artifact — Safety Board Defense</div>
+          <div class="artifact-body">The reward function allocates a 20-point penalty budget across three variables: collision (10 pts), close call (5 pts), and wait time per second (5 pts). On a 300-attempt test set, the trained policy met all three acceptance criteria:
+
+  • Successful turns: 835 — threshold ≥285 ✓
+  • Collisions: 0 — threshold ≤1 ✓
+  • Average wait time: 5.4 sec — threshold &lt;8 sec ✓
+
+The penalty weighting reflects a deliberate prioritization: collision carries the heaviest penalty because a physical impact represents both the most direct safety risk to the rider and the most severe reputational and legal consequence for the company. Close call and wait time were weighted equally at 5 points each. This balance was a considered tradeoff — ideally, close call would carry a higher penalty to better reflect how proximity events affect rider confidence and perceived safety. However, increasing that penalty further risked producing overly conservative behavior, which the Austin case established as its own failure mode. The accepted tradeoff is a slightly more permissive close-call threshold in exchange for decision times that remain within customer expectations and operationally viable bounds.</div>
+          <div class="artifact-credit">Drafted with Claude and edited for voice and accuracy.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 5 -->
+    <section class="step">
+      <div class="step-number">Step 05</div>
+      <h2 class="step-title">Data Strategy &amp; the AI Business</h2>
+      <div class="step-body">
+        <p>I shifted from technical concepts to business strategy — studying the contrast between Waymo's simulation-first approach and Tesla's fleet-first data collection, and learning three diagnostic questions for evaluating any AI company's competitive position: Where does their data come from? Does the pipeline compound on its own, or is it a one-shot dataset? Can a competitor replicate it with money alone? I then allocated a $1B Waymo data budget across five investment categories and watched the strategic tradeoffs surface.</p>
+        <p>To test whether I'd genuinely internalized the framework, I applied the three questions to Anthropic — a company whose training pipeline is meaningfully different from Waymo's but subject to the same strategic logic.</p>
+        <div class="artifact">
+          <div class="artifact-label">Artifact — Data Moat Evaluation: Anthropic</div>
+          <div class="artifact-body"><strong>Q1 — Where does their data come from?</strong>
+Anthropic draws from three layers. First, standard pretraining: publicly crawled web content, filtered for quality. Second, and more distinctively, Constitutional AI (CAI) — a method in which an AI model evaluates response pairs against a set of principles drawn from sources like the UN Declaration of Human Rights, generating a dataset of AI preferences without requiring thousands of human labelers. Third, and increasingly, consumer interaction data: as of August 2025, Anthropic shifted policy so consumer users had to actively opt out if they didn't want their Claude conversations used to train future models, meaning opted-in conversations now feed back into the pipeline in de-identified form.
+
+<strong>Q2 — Does the pipeline compound, or is it one-shot?</strong>
+It compounds, but modestly. The CAI loop is self-reinforcing by design — AI-generated feedback trains a preference model, which provides the reward signal for further reinforcement learning, meaning each model generation can seed the next. The growing consumer user base adds a second flywheel: more Claude usage produces more preference signal, which tightens alignment in future versions. The compounding is real but slower than a pure network-effects business, since data quality and curation matter more than raw volume.
+
+<strong>Q3 — Can a competitor replicate it with money alone?</strong>
+Partially. The web crawl corpus and human feedback labor are buyable. What's harder to replicate is CAI methodology itself — instead of gathering thousands of human labels, CAI requires only approximately 10 human-generated principles and asks the AI to provide feedback and label the data. A competitor can copy the technique (it's published), but Anthropic's years of iteration on constitutional principles, their safety-specific RLHF datasets, and now their growing pool of opted-in consumer interaction data create meaningful lead time. Not an uncrossable moat, but not a one-check purchase either.
+
+<strong>Verdict: Medium moat.</strong> Anthropic's Constitutional AI methodology reduces dependence on expensive human labeling and creates a compounding preference loop, but the core technique is public and replicable — the advantage lies in execution depth and the consumer data flywheel they're now building, which competitors will need time, not just money, to close.</div>
+          <div class="artifact-credit">Drafted with Claude and edited for voice and accuracy.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 6 -->
+    <section class="step">
+      <div class="step-number">Step 06</div>
+      <h2 class="step-title">The Recommendation</h2>
+      <div class="step-body">
+        <p>I brought all five steps together into a city-launch recommendation. I analyzed three real-world Waymo social-license incidents — protest "coning" in San Francisco, a blocked fire truck in Austin, taxi-union opposition in Miami — and selected a response strategy for each. I then weighed the social-license environment in four candidate cities against what I now knew about perception readiness, world model investment needs, planner behavior, and data-moat growth potential.</p>
+        <p>My recommendation: Atlanta. Dense urban complexity that builds the right kind of perception data, a specific and therefore addressable social-license concern (school zone safety), and a community relations path that leads with transparency rather than defensiveness. The full memo to the VP of Strategy is below.</p>
+        <div class="artifact">
+          <div class="artifact-label">Artifact — City #5 Recommendation Memo</div>
+          <div class="artifact-body">MEMO
+TO: VP of Strategy
+FROM: Jonathan Ly
+RE: City #5 Recommendation — Atlanta
+
+<strong>Recommendation</strong>
+
+Launch City #5 in Atlanta. The market combines the dense urban complexity Waymo's perception stack needs to grow its data moat with a navigable social-license environment — provided we move proactively on school zone safety before regulators force the conversation.
+
+<strong>Three Reasons Atlanta Is the Right Call</strong>
+
+1. Tech Readiness
+Atlanta's driving environment — high-density urban corridors, aggressive merging, complex intersections — is exactly the training surface Dataset C was built for. The edge cases this city generates are hard and repeatable, which means every operational mile compounds into perception data competitors can't easily replicate. We're not entering a market we're underprepared for; we're entering one that makes us better.
+
+2. Data Moat Growth
+The $1B budget is weighted toward simulation (40%) and fleet operations (20%) for a reason. Atlanta's school zones represent a specific, high-stakes scenario class that requires deliberate construction — not just miles. With simulation investment front-loaded, we can solve school bus stop-arm behavior in a controlled environment before encountering it at scale on public roads. The dense urban perception data this market generates is the kind that builds durable competitive advantage; it doesn't come from Phoenix sunlight frames.
+
+3. Social License Path
+Atlanta is winnable. The community concern is specific — school zone safety — which means it's addressable. Waymo's own 100M-mile dataset shows roughly 3.5× fewer injury-producing crashes than human drivers and a greater than 90% reduction in the most serious crash categories. Trauma surgeon Dr. Jonathan Slotkin, reviewing that dataset for the New York Times, called the technology "a public-health breakthrough." The honest frame here is comparative: human drivers kill approximately 38,000 Americans annually. One incident a month, in the context of Waymo's full operational scale, looks very different against that baseline. A fire chief or a school board won't be satisfied by a statistic alone — but a statistic paired with transparent simulation data showing we've specifically engineered for school zone scenarios is a substantively different conversation.
+
+<strong>The Risk I'm Accepting — and How I'm Mitigating It</strong>
+
+The active NHTSA investigation into school bus stop-arm violations and state lawmakers calling for a pause are real. This is not a dormant concern we can outrun with a press release. The explicit tradeoff: we're launching into a live regulatory environment, not a cleared one.
+
+Mitigation plan: Get ahead of it before launch. Brief the Georgia DOT and Atlanta school district leadership directly — show them the simulation work, share the incident-rate data in context, and invite them into an advisory role rather than waiting for them to become opponents. Transparency on the school bus problem specifically, and a public commitment to share performance data on stop-arm compliance in the first 90 days, converts a liability into a differentiator.
+
+<strong>What I'd Watch in the First 6 Months</strong>
+
+  • School zone incident rate: Zero tolerance for stop-arm violations. One incident under public scrutiny resets the entire social-license clock.
+  • Community sentiment: Formal tracking with Atlanta school board and neighborhood associations — not anecdotal press coverage.
+  • Simulation-to-road transfer: Are the school zone scenarios we built in simulation holding up operationally? If there's drift, we catch it early.
+  • Regulatory posture: Are state lawmakers moving toward a moratorium or moving toward a framework? Those are very different political signals requiring different responses.</div>
+          <div class="artifact-credit">Drafted with Claude and edited for voice and accuracy.</div>
+        </div>
+      </div>
+    </section>
+
+  </div><!-- /main-content -->
+</div><!-- /container -->
+
+<!-- WHAT I LEARNED -->
+<section class="learned">
+  <div class="container">
+    <div class="section-eyebrow">Takeaways</div>
+    <h2>What I Can Now Apply to Any AI Company</h2>
+    <ul class="learned-list">
+      <li>
+        <span class="bullet"></span>
+        <div>
+          <div class="concept">The Long-Tail Problem</div>
+          <div class="explain">Common scenarios are solved cheaply. Rare ones — the scenarios that cause harm — require deliberate, expensive construction. Any AI deployment strategy that ignores the tail is optimizing for the wrong metric.</div>
+        </div>
+      </li>
+      <li>
+        <span class="bullet"></span>
+        <div>
+          <div class="concept">World Models &amp; Transfer Learning</div>
+          <div class="explain">The most powerful AI systems don't just memorize recorded data — they build internal models of reality that generalize to situations they've never seen. Transfer learning is what makes this tractable: understanding built on one domain can be pointed at another.</div>
+        </div>
+      </li>
+      <li>
+        <span class="bullet"></span>
+        <div>
+          <div class="concept">The Alignment Problem</div>
+          <div class="explain">Reward functions are hypotheses about what we value. Getting them wrong — even slightly — can produce systems that technically succeed while failing in the ways that matter most. Every AI system embeds a theory of value, whether or not its designers made it explicit.</div>
+        </div>
+      </li>
+      <li>
+        <span class="bullet"></span>
+        <div>
+          <div class="concept">The Data Moat &amp; Compounding Advantage</div>
+          <div class="explain">The three diagnostic questions — where does the data come from, does it compound, can money alone replicate it — cut through AI hype faster than any benchmark. A pipeline that improves itself is structurally different from one that requires constant human re-investment.</div>
+        </div>
+      </li>
+      <li>
+        <span class="bullet"></span>
+        <div>
+          <div class="concept">Social License as a Strategic Variable</div>
+          <div class="explain">Technical readiness is necessary but not sufficient for AI deployment. Public trust is earned through transparency and specificity — not press releases. The question isn't "is this safe?" but "compared to what?" — and answering that honestly is both a communications strategy and an ethical obligation.</div>
+        </div>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<footer>
+  <div class="container">
+    <div class="contact">
+      <div class="contact-inner">
+        <div class="contact-name">Jonathan Ly</div>
+        <div>
+          <a href="mailto:lyj4@wwu.edu" class="contact-link">lyj4@wwu.edu</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+</main>
+</body>
+</html>
